@@ -1,29 +1,33 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AVG_RANK_MIN_GAMES } from "@/lib/constants";
+import { ACCURACY_RANK_MIN_GAMES } from "@/lib/constants";
 
 interface Row {
   username: string;
   games_played: number;
   total_score: number;
   best_single_score: number;
-  avg_score: number;
+  accuracy: number | null;
 }
 
 type SortKey =
   | "total_score"
   | "games_played"
   | "best_single_score"
-  | "avg_score";
+  | "accuracy";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: { key: SortKey; label: string; short: string }[] = [
   { key: "games_played", label: "Games", short: "Games" },
   { key: "total_score", label: "Total score", short: "Total" },
   { key: "best_single_score", label: "Best game", short: "Best" },
-  { key: "avg_score", label: "Avg score", short: "Avg" },
+  { key: "accuracy", label: "Accuracy", short: "Acc" },
 ];
+
+function isRanked(r: Row): boolean {
+  return r.games_played >= ACCURACY_RANK_MIN_GAMES && r.accuracy != null;
+}
 
 export default function LeaderboardClient({
   rows,
@@ -47,12 +51,12 @@ export default function LeaderboardClient({
   const sorted = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
 
-    if (sortKey === "avg_score") {
-      // Average-score ranking threshold: only players with >= AVG_RANK_MIN_GAMES
-      // are ranked; everyone else is "unranked" and always sorts to the bottom.
-      const ranked = rows.filter((r) => r.games_played >= AVG_RANK_MIN_GAMES);
-      const unranked = rows.filter((r) => r.games_played < AVG_RANK_MIN_GAMES);
-      ranked.sort((a, b) => (a.avg_score - b.avg_score) * dir);
+    if (sortKey === "accuracy") {
+      // Only players with enough games are ranked by accuracy; everyone else is
+      // "unranked" and always sorts to the bottom (by total score).
+      const ranked = rows.filter(isRanked);
+      const unranked = rows.filter((r) => !isRanked(r));
+      ranked.sort((a, b) => ((a.accuracy ?? 0) - (b.accuracy ?? 0)) * dir);
       unranked.sort((a, b) => b.total_score - a.total_score);
       return [...ranked, ...unranked];
     }
@@ -93,8 +97,8 @@ export default function LeaderboardClient({
         <tbody>
           {sorted.map((r, i) => {
             const isMe = currentUser && r.username === currentUser;
-            const avgUnranked =
-              sortKey === "avg_score" && r.games_played < AVG_RANK_MIN_GAMES;
+            const ranked = isRanked(r);
+            const accUnranked = sortKey === "accuracy" && !ranked;
             return (
               <tr
                 key={r.username}
@@ -103,7 +107,7 @@ export default function LeaderboardClient({
                 }`}
               >
                 <td className="px-3 py-2.5 text-slate-400 tabular-nums">
-                  {avgUnranked ? "—" : i + 1}
+                  {accUnranked ? "—" : i + 1}
                 </td>
                 <td className="px-3 py-2.5 font-medium text-slate-900">
                   {r.username}
@@ -123,12 +127,12 @@ export default function LeaderboardClient({
                   {r.best_single_score.toLocaleString()}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
-                  {avgUnranked ? (
-                    <span className="text-xs text-slate-400">
-                      needs {AVG_RANK_MIN_GAMES} games
-                    </span>
+                  {ranked ? (
+                    `${r.accuracy}%`
                   ) : (
-                    r.avg_score.toLocaleString()
+                    <span className="text-xs text-slate-400">
+                      needs {ACCURACY_RANK_MIN_GAMES} games
+                    </span>
                   )}
                 </td>
               </tr>
@@ -137,7 +141,8 @@ export default function LeaderboardClient({
         </tbody>
       </table>
       <p className="px-3 py-2 text-xs text-slate-400">
-        Average score ranks only players with {AVG_RANK_MIN_GAMES}+ games.
+        Accuracy = your total score ÷ the max possible, so it isn&apos;t inflated
+        by how many games you play. Ranked after {ACCURACY_RANK_MIN_GAMES}+ games.
       </p>
     </div>
   );

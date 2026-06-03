@@ -52,11 +52,11 @@ export const MAX_CITY_SCORE = Math.round(BASE_CITY_SCORE * (1 + DIFFICULTY_WEIGH
 export const MAX_GAME_SCORE = MAX_CITY_SCORE * GAME_SIZE;
 
 /**
- * Minimum games a player must complete before they are ranked by average score.
- * Players below this threshold are shown as "unranked" for the average column
- * so a single lucky game can't top the average leaderboard.
+ * Minimum games a player must complete before they are ranked by accuracy.
+ * Accuracy = total score / total max-possible score. Players below this
+ * threshold are shown as "unranked" so a tiny sample can't top the ranking.
  */
-export const AVG_RANK_MIN_GAMES = 10;
+export const ACCURACY_RANK_MIN_GAMES = 5;
 
 /** Session cookie name for the signed-JWT login session. */
 export const SESSION_COOKIE = "mapdash_session";

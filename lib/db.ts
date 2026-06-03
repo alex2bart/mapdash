@@ -162,13 +162,14 @@ export async function getNextCities(userId: string): Promise<City[]> {
 export async function recordGame(
   userId: string,
   score: number,
+  maxScore: number,
   cityIds: string[],
 ): Promise<void> {
   const db = getSupabaseAdmin();
 
   const { error: scoreError } = await db
     .from("scores")
-    .insert({ user_id: userId, score, city_ids: cityIds });
+    .insert({ user_id: userId, score, max_score: maxScore, city_ids: cityIds });
   if (scoreError) throw scoreError;
 
   const rows = cityIds.map((city_id) => ({ user_id: userId, city_id }));
@@ -183,7 +184,8 @@ export interface LeaderboardRow {
   games_played: number;
   total_score: number;
   best_single_score: number;
-  avg_score: number;
+  /** Accuracy % (total / max possible). Null until at least one scored game. */
+  accuracy: number | null;
 }
 
 /** Read the aggregated leaderboard view. */
@@ -191,7 +193,7 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   const db = getSupabaseAdmin();
   const { data, error } = await db
     .from("leaderboard")
-    .select("username, games_played, total_score, best_single_score, avg_score");
+    .select("username, games_played, total_score, best_single_score, accuracy");
 
   if (error) throw error;
   return (data ?? []).map((r) => ({
@@ -199,6 +201,6 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     games_played: Number(r.games_played),
     total_score: Number(r.total_score),
     best_single_score: Number(r.best_single_score),
-    avg_score: Number(r.avg_score),
+    accuracy: r.accuracy == null ? null : Number(r.accuracy),
   }));
 }

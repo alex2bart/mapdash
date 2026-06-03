@@ -115,23 +115,27 @@ The full SQL is in [`supabase/schema.sql`](supabase/schema.sql). Summary:
 
 - **`users`** — `id uuid pk`, `username text unique not null`, `pin text not null`
   (plain text, intentional), `created_at timestamptz`.
-- **`scores`** — `id uuid pk`, `user_id uuid → users`, `score int (0–5000)`,
+- **`scores`** — `id uuid pk`, `user_id uuid → users`, `score int (0–7500)`,
+  `max_score int` (max possible for that game, used for accuracy),
   `city_ids jsonb` (the 5 ids played), `created_at timestamptz`.
 - **`played_cities`** — `user_id uuid → users`, `city_id text`,
   `played_at timestamptz`, **primary key `(user_id, city_id)`** (tracks what each
   player has seen so games never repeat).
 - **`leaderboard`** (view) — per player: `username`, `games_played`,
-  `total_score`, `best_single_score`, `avg_score`. Created with
-  `security_invoker = true` so it respects RLS for client roles.
+  `total_score`, `best_single_score`, `accuracy` (= total score ÷ total
+  max-possible × 100). Created with `security_invoker = true` so it respects RLS
+  for client roles.
 
 RLS is enabled on all three tables with **no policies**, and privileges are
 revoked from `anon`/`authenticated`. Only the service role can access data.
 
 ### Leaderboard ranking note
 The leaderboard is sortable by every column (default: total score, descending),
-and your own row is highlighted. **Average score only ranks players with 10+
-games** (`AVG_RANK_MIN_GAMES` in `lib/constants.ts`); players below that show as
-*"needs 10 games"* so a single lucky game can't top the average ranking.
+and your own row is highlighted. The headline skill metric is **accuracy** —
+total score ÷ max-possible score — so it reflects how good your guesses are,
+not how many games you've played. **Accuracy only ranks players with 5+ games**
+(`ACCURACY_RANK_MIN_GAMES` in `lib/constants.ts`); players below that show as
+*"needs 5 games"* so a tiny sample can't top the ranking.
 
 ---
 

@@ -42,7 +42,7 @@ export default async function LandingPage() {
             <span>🏆</span>
             <span>
               No repeats — you keep advancing through new cities. Climb the
-              leaderboard for total, best, and average score.
+              leaderboard for total score, best game, and accuracy.
             </span>
           </li>
         </ul>

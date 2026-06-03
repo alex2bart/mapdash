@@ -31,6 +31,7 @@ create table if not exists public.scores (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references public.users(id) on delete cascade,
   score      int not null check (score >= 0 and score <= 7500),
+  max_score  int,                                 -- max possible for this game (for accuracy %)
   city_ids   jsonb not null,                      -- the 5 city ids played
   created_at timestamptz not null default now()
 );
@@ -64,14 +65,22 @@ revoke all on public.played_cities from anon, authenticated;
 -- service role bypasses RLS as normal.
 -- ---------------------------------------------------------------------------
 
-create or replace view public.leaderboard
+-- Dropped first so re-running this file can change the view's columns
+-- (CREATE OR REPLACE can't rename/remove columns).
+drop view if exists public.leaderboard;
+create view public.leaderboard
 with (security_invoker = true) as
 select
   u.username,
-  count(*)::int            as games_played,
-  sum(s.score)::int        as total_score,
-  max(s.score)::int        as best_single_score,
-  round(avg(s.score))::int as avg_score
+  count(*)::int     as games_played,
+  sum(s.score)::int as total_score,
+  max(s.score)::int as best_single_score,
+  -- Accuracy: total points / total max-possible points (x100), over games that
+  -- recorded a max_score. NULL until the player has at least one such game.
+  round(
+    100.0 * sum(s.score) filter (where s.max_score is not null)
+    / nullif(sum(s.max_score), 0)
+  , 1) as accuracy
 from public.scores s
 join public.users u on u.id = s.user_id
 group by u.id, u.username;

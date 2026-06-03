@@ -94,6 +94,7 @@ export async function POST(request: Request) {
   });
 
   const score = breakdown.reduce((sum, b) => sum + b.points, 0);
+  const maxScore = breakdown.reduce((sum, b) => sum + b.maxPoints, 0);
   if (!Number.isInteger(score) || score < 0 || score > MAX_GAME_SCORE) {
     return NextResponse.json({ error: "Invalid score." }, { status: 400 });
   }
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
   await recordGame(
     session.uid,
     score,
+    maxScore,
     expected.map((c) => c.id),
   );
 

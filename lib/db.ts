@@ -1,7 +1,8 @@
 import "server-only";
 import { getSupabaseAdmin } from "./supabase";
 import { CITIES, type City } from "./cities";
-import { GAME_SIZE, MAX_PER_COUNTRY_PER_GAME } from "./constants";
+import { DISPERSION_MIN_KM, GAME_SIZE, GUARANTEED_COUNTRY } from "./constants";
+import { haversineKm } from "./scoring";
 
 // All database access lives here. Every function runs server-side with the
 // service role key (RLS bypassed). The browser never reaches Supabase directly.
@@ -67,43 +68,90 @@ export async function getPlayedCityIds(userId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.city_id as string));
 }
 
+interface BatchRules {
+  /** Include one GUARANTEED_COUNTRY city if any remain unplayed. */
+  guaranteeCountry: boolean;
+  /** Every city in the game must be from a different country. */
+  distinctCountries: boolean;
+  /** Every pair of cities must be at least DISPERSION_MIN_KM apart. */
+  disperse: boolean;
+}
+
+function farEnough(candidate: City, chosen: City[]): boolean {
+  return chosen.every(
+    (c) =>
+      haversineKm(
+        { lat: candidate.lat, lng: candidate.lng },
+        { lat: c.lat, lng: c.lng },
+      ) >= DISPERSION_MIN_KM,
+  );
+}
+
+/**
+ * Try to assemble a full game of GAME_SIZE cities from the (population-sorted)
+ * unplayed list under a given set of rules. Returns null if the rules can't be
+ * satisfied with the cities available.
+ */
+function buildBatch(unplayed: City[], rules: BatchRules): City[] | null {
+  const picked: City[] = [];
+  const usedCountries = new Set<string>();
+
+  if (rules.guaranteeCountry && GUARANTEED_COUNTRY) {
+    const seed = unplayed.find((c) => c.country === GUARANTEED_COUNTRY);
+    if (!seed) return null; // no such city left -> these rules can't hold
+    picked.push(seed);
+    usedCountries.add(seed.country);
+  }
+
+  for (const city of unplayed) {
+    if (picked.length >= GAME_SIZE) break;
+    if (picked.includes(city)) continue; // skip the guaranteed seed
+    if (rules.distinctCountries && usedCountries.has(city.country)) continue;
+    if (rules.disperse && !farEnough(city, picked)) continue;
+    picked.push(city);
+    usedCountries.add(city.country);
+  }
+
+  return picked.length === GAME_SIZE ? picked : null;
+}
+
 /**
  * The player's next game of GAME_SIZE UNPLAYED cities.
  *
- * Walks the population-sorted list (easiest first), skipping already-played ids.
- * Applies a per-country cap (MAX_PER_COUNTRY_PER_GAME) so a single batch isn't
- * dominated by one country — a city over the cap is deferred to a later game
- * rather than dropped, and the cap is relaxed only if needed to still fill the
- * game (e.g. when few countries remain). Deterministic; no repeats, no random
- * sampling. Returns fewer than GAME_SIZE only when the player is nearly out of
- * cities (empty array = finished everything).
+ * Walks the population-sorted list (easiest first), skipping already-played ids,
+ * and assembles a batch that ideally (1) includes one GUARANTEED_COUNTRY city,
+ * (2) is all distinct countries, and (3) is geographically dispersed
+ * (DISPERSION_MIN_KM apart). These rules are progressively relaxed only when the
+ * remaining pool can't satisfy them (e.g. late in the list), so a full game
+ * still forms. Deterministic; no repeats, no random sampling. The returned game
+ * is ordered easiest-first (population descending). Empty array = finished.
  */
 export async function getNextCities(userId: string): Promise<City[]> {
   const played = await getPlayedCityIds(userId);
-  const picked: City[] = [];
-  const deferred: City[] = [];
-  const perCountry = new Map<string, number>();
+  const unplayed = CITIES.filter((c) => !played.has(c.id));
 
-  for (const city of CITIES) {
-    if (played.has(city.id)) continue;
-    if (picked.length >= GAME_SIZE) break;
-    const count = perCountry.get(city.country) ?? 0;
-    if (count < MAX_PER_COUNTRY_PER_GAME) {
-      picked.push(city);
-      perCountry.set(city.country, count + 1);
-    } else {
-      deferred.push(city);
+  // Final partial game (or none) when the pool is nearly/fully exhausted.
+  if (unplayed.length <= GAME_SIZE) return unplayed;
+
+  // Strict -> relaxed. The last tier (all false) always fills when >=5 remain.
+  const tiers: BatchRules[] = [
+    { guaranteeCountry: true, distinctCountries: true, disperse: true },
+    { guaranteeCountry: true, distinctCountries: true, disperse: false },
+    { guaranteeCountry: true, distinctCountries: false, disperse: false },
+    { guaranteeCountry: false, distinctCountries: true, disperse: true },
+    { guaranteeCountry: false, distinctCountries: true, disperse: false },
+    { guaranteeCountry: false, distinctCountries: false, disperse: false },
+  ];
+
+  for (const rules of tiers) {
+    const batch = buildBatch(unplayed, rules);
+    if (batch) {
+      return [...batch].sort((a, b) => b.population - a.population);
     }
   }
 
-  // If the cap left the game short (only a few countries' cities remain), top up
-  // from the deferred cities in difficulty order so a full game still forms.
-  for (const city of deferred) {
-    if (picked.length >= GAME_SIZE) break;
-    picked.push(city);
-  }
-
-  return picked;
+  // Unreachable in practice (last tier always succeeds), but stay safe.
+  return unplayed.slice(0, GAME_SIZE);
 }
 
 /**

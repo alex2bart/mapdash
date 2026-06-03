@@ -4,11 +4,18 @@
 export const GAME_SIZE = 5;
 
 /**
- * Max cities from the same country allowed in a single game of GAME_SIZE.
- * Keeps a batch from being, say, four Chinese megacities in a row. If the cap
- * can't be satisfied (few countries left), it's relaxed to still fill a game.
+ * Country name (as it appears in data/cities.json) to guarantee one of per game.
+ * One US city is included in each game while US cities remain, since US players
+ * find them easiest. Set to null to disable the guarantee.
  */
-export const MAX_PER_COUNTRY_PER_GAME = 2;
+export const GUARANTEED_COUNTRY: string | null = "United States";
+
+/**
+ * Minimum great-circle distance (km) between any two cities in a single game,
+ * so a batch is spread across the map rather than clustered (e.g. five European
+ * capitals). Relaxed automatically if it can't be satisfied late in the list.
+ */
+export const DISPERSION_MIN_KM = 1500;
 
 /**
  * Scoring decay constant (in kilometers).

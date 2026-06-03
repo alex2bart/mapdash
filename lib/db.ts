@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseAdmin } from "./supabase";
 import { CITIES, type City } from "./cities";
-import { GAME_SIZE } from "./constants";
+import { GAME_SIZE, MAX_PER_COUNTRY_PER_GAME } from "./constants";
 
 // All database access lives here. Every function runs server-side with the
 // service role key (RLS bypassed). The browser never reaches Supabase directly.
@@ -68,20 +68,42 @@ export async function getPlayedCityIds(userId: string): Promise<Set<string>> {
 }
 
 /**
- * The player's next GAME_SIZE lowest-difficulty-rank UNPLAYED cities.
- * Walks the population-sorted list, skipping any already-played id. No repeats,
- * no random sampling. Returns fewer than GAME_SIZE only when the player has
- * nearly exhausted the list (empty array = finished everything).
+ * The player's next game of GAME_SIZE UNPLAYED cities.
+ *
+ * Walks the population-sorted list (easiest first), skipping already-played ids.
+ * Applies a per-country cap (MAX_PER_COUNTRY_PER_GAME) so a single batch isn't
+ * dominated by one country — a city over the cap is deferred to a later game
+ * rather than dropped, and the cap is relaxed only if needed to still fill the
+ * game (e.g. when few countries remain). Deterministic; no repeats, no random
+ * sampling. Returns fewer than GAME_SIZE only when the player is nearly out of
+ * cities (empty array = finished everything).
  */
 export async function getNextCities(userId: string): Promise<City[]> {
   const played = await getPlayedCityIds(userId);
-  const next: City[] = [];
+  const picked: City[] = [];
+  const deferred: City[] = [];
+  const perCountry = new Map<string, number>();
+
   for (const city of CITIES) {
     if (played.has(city.id)) continue;
-    next.push(city);
-    if (next.length === GAME_SIZE) break;
+    if (picked.length >= GAME_SIZE) break;
+    const count = perCountry.get(city.country) ?? 0;
+    if (count < MAX_PER_COUNTRY_PER_GAME) {
+      picked.push(city);
+      perCountry.set(city.country, count + 1);
+    } else {
+      deferred.push(city);
+    }
   }
-  return next;
+
+  // If the cap left the game short (only a few countries' cities remain), top up
+  // from the deferred cities in difficulty order so a full game still forms.
+  for (const city of deferred) {
+    if (picked.length >= GAME_SIZE) break;
+    picked.push(city);
+  }
+
+  return picked;
 }
 
 /**

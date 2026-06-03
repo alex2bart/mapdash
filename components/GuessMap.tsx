@@ -16,6 +16,19 @@ export interface LatLng {
   lng: number;
 }
 
+// Initial / per-round view: the whole inhabited world, fit to the screen (so a
+// phone sees the entire map without having to zoom out).
+const WORLD_VIEW_BOUNDS: L.LatLngBoundsLiteral = [
+  [-56, -170],
+  [72, 178],
+];
+
+// Hard limit on panning so the user can never scroll off into empty copies.
+const MAX_BOUNDS: L.LatLngBoundsLiteral = [
+  [-85, -180],
+  [85, 180],
+];
+
 // Custom pin icons built from inline SVG so we don't depend on Leaflet's
 // default image asset paths (which break under bundlers like Turbopack).
 function pin(color: string): L.DivIcon {
@@ -52,14 +65,35 @@ function ClickHandler({
   return null;
 }
 
-// When the answer is revealed, pan/zoom to fit both the guess and the answer.
-function FitBounds({ points }: { points: LatLng[] }) {
+// Controls the camera:
+//  - when the answer is revealed, fit both guess and answer into view;
+//  - when there's no answer (a new city begins), reset to the full-world view.
+function ViewController({
+  guess,
+  answer,
+}: {
+  guess: LatLng | null;
+  answer: LatLng | null;
+}) {
   const map = useMap();
+
   useEffect(() => {
-    if (points.length < 2) return;
-    const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng]));
-    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
-  }, [map, points]);
+    if (guess && answer) {
+      map.fitBounds(
+        [
+          [guess.lat, guess.lng],
+          [answer.lat, answer.lng],
+        ],
+        { padding: [50, 50], maxZoom: 6 },
+      );
+    }
+  }, [map, guess, answer]);
+
+  useEffect(() => {
+    // New round (answer cleared): show the whole world again.
+    if (!answer) map.fitBounds(WORLD_VIEW_BOUNDS);
+  }, [map, answer]);
+
   return null;
 }
 
@@ -76,33 +110,32 @@ export default function GuessMap({
 }) {
   return (
     <MapContainer
-      center={[20, 0]}
-      zoom={2}
-      minZoom={2}
-      worldCopyJump
+      bounds={WORLD_VIEW_BOUNDS}
+      maxBounds={MAX_BOUNDS}
+      maxBoundsViscosity={1}
+      minZoom={1}
       className="h-full w-full"
       style={{ background: "#aadaff" }}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        noWrap
       />
       <ClickHandler disabled={locked} onPick={onPick} />
+      <ViewController guess={guess} answer={answer} />
       {guess && <Marker position={[guess.lat, guess.lng]} icon={GUESS_ICON} />}
       {answer && (
         <Marker position={[answer.lat, answer.lng]} icon={ANSWER_ICON} />
       )}
       {guess && answer && (
-        <>
-          <Polyline
-            positions={[
-              [guess.lat, guess.lng],
-              [answer.lat, answer.lng],
-            ]}
-            pathOptions={{ color: "#111827", weight: 2, dashArray: "6 6" }}
-          />
-          <FitBounds points={[guess, answer]} />
-        </>
+        <Polyline
+          positions={[
+            [guess.lat, guess.lng],
+            [answer.lat, answer.lng],
+          ]}
+          pathOptions={{ color: "#111827", weight: 2, dashArray: "6 6" }}
+        />
       )}
     </MapContainer>
   );

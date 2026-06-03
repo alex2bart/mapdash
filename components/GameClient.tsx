@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { haversineKm, scoreForDistanceKm } from "@/lib/scoring";
+import { haversineKm, scoreForDistanceKm, wrapLongitude } from "@/lib/scoring";
 import { MAX_GAME_SCORE } from "@/lib/constants";
 import type { LatLng } from "./GuessMap";
 
@@ -121,9 +121,12 @@ export default function GameClient() {
   const handlePick = useCallback(
     (p: LatLng) => {
       if (revealed) return;
+      // Collapse the click to a canonical longitude so it always lands in the
+      // same world copy as the answer (and passes server validation).
+      const canonical = { lat: p.lat, lng: wrapLongitude(p.lng) };
       setGuesses((prev) => {
         const next = [...prev];
-        next[index] = p;
+        next[index] = canonical;
         return next;
       });
     },

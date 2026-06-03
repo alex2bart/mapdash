@@ -12,6 +12,17 @@ function toRadians(deg: number): number {
 }
 
 /**
+ * Normalize a longitude to the canonical [-180, 180] range.
+ *
+ * A wrapping world map can report click longitudes from any "copy" of the world
+ * (e.g. China at lng 121 also appears at -239 and 481). Collapsing them to one
+ * canonical value keeps markers, scoring, and the server in agreement.
+ */
+export function wrapLongitude(lng: number): number {
+  return (((lng + 180) % 360) + 360) % 360 - 180;
+}
+
+/**
  * Great-circle (haversine) distance in kilometers between two coordinates.
  */
 export function haversineKm(a: LatLng, b: LatLng): number {

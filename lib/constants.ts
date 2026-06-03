@@ -4,6 +4,13 @@
 export const GAME_SIZE = 5;
 
 /**
+ * Max cities from the same country allowed in a single game of GAME_SIZE.
+ * Keeps a batch from being, say, four Chinese megacities in a row. If the cap
+ * can't be satisfied (few countries left), it's relaxed to still fill a game.
+ */
+export const MAX_PER_COUNTRY_PER_GAME = 2;
+
+/**
  * Scoring decay constant (in kilometers).
  *
  * Per-city score = round(MAX_CITY_SCORE * exp(-distanceKm / SCORE_DECAY_KM)).

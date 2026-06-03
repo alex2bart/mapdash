@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getNextCities, recordGame } from "@/lib/db";
-import { haversineKm, scoreForDistanceKm } from "@/lib/scoring";
+import { haversineKm, scoreForDistanceKm, wrapLongitude } from "@/lib/scoring";
 import { GAME_SIZE, MAX_GAME_SCORE } from "@/lib/constants";
 
 interface Guess {
@@ -12,15 +12,15 @@ interface Guess {
 function isValidGuess(g: unknown): g is Guess {
   if (!g || typeof g !== "object") return false;
   const { lat, lng } = g as Record<string, unknown>;
+  // Latitude must be in range; longitude can be any finite value (it may come
+  // from a wrapping map copy, e.g. -239) and is normalized before scoring.
   return (
     typeof lat === "number" &&
     typeof lng === "number" &&
     Number.isFinite(lat) &&
     Number.isFinite(lng) &&
     lat >= -90 &&
-    lat <= 90 &&
-    lng >= -180 &&
-    lng <= 180
+    lat <= 90
   );
 }
 
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
     const guess = guesses[i] as Guess;
     const distanceKm = haversineKm(
       { lat: city.lat, lng: city.lng },
-      { lat: guess.lat, lng: guess.lng },
+      { lat: guess.lat, lng: wrapLongitude(guess.lng) },
     );
     return {
       cityId: city.id,

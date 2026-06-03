@@ -1,65 +1,60 @@
-import Image from "next/image";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import AuthForms from "@/components/AuthForms";
+import { GAME_SIZE, MAX_CITY_SCORE, MAX_GAME_SCORE } from "@/lib/constants";
+import { TOTAL_CITIES } from "@/lib/cities";
 
-export default function Home() {
+export default async function LandingPage() {
+  const session = await getSession();
+  if (session) redirect("/play");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="flex flex-1 flex-col items-center justify-center gap-10 px-4 py-10 lg:flex-row lg:items-center lg:gap-16">
+      <div className="max-w-lg">
+        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+          Guess the city.{" "}
+          <span className="text-blue-600">Beat your friends.</span>
+        </h1>
+        <p className="mt-4 text-lg text-slate-600">
+          MapDash drops you a city name — you pin where it is on the world map.
+          The closer your guess, the higher your score.
+        </p>
+
+        <ul className="mt-6 space-y-3 text-slate-700">
+          <li className="flex gap-3">
+            <span>🎯</span>
+            <span>
+              Each game is <strong>{GAME_SIZE} cities</strong>, one at a time.
+              We start with the biggest, most famous cities and ramp up the
+              difficulty as you go — {TOTAL_CITIES.toLocaleString()} cities in
+              all.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span>📏</span>
+            <span>
+              Score is based on great-circle distance: a perfect guess is{" "}
+              <strong>{MAX_CITY_SCORE} points</strong>, up to{" "}
+              <strong>{MAX_GAME_SCORE.toLocaleString()}</strong> per game.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span>🏆</span>
+            <span>
+              No repeats — you keep advancing through new cities. Climb the
+              leaderboard for total, best, and average score.
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      <div className="flex w-full max-w-sm flex-col items-center">
+        <AuthForms />
+        <p className="mt-3 px-2 text-center text-xs text-slate-400">
+          Just pick a username and a 4-digit PIN — no email needed. Use a
+          throwaway PIN you don&apos;t reuse anywhere else.
+        </p>
+      </div>
     </div>
   );
 }

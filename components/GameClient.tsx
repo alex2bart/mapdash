@@ -165,14 +165,20 @@ export default function GameClient() {
     }
   }, [cities, guesses, loadGame]);
 
+  const isLastCity = cities.length > 0 && index === cities.length - 1;
+
   const handleNext = useCallback(() => {
-    if (index < cities.length - 1) {
-      setIndex((i) => i + 1);
-      setRevealed(false);
-    } else {
-      submitGame();
-    }
-  }, [index, cities.length, submitGame]);
+    setIndex((i) => i + 1);
+    setRevealed(false);
+  }, []);
+
+  // After the final city is revealed, briefly show its result then auto-advance
+  // to the results screen — no extra button click needed.
+  useEffect(() => {
+    if (!revealed || !isLastCity || submitting || results) return;
+    const timer = setTimeout(() => submitGame(), 1400);
+    return () => clearTimeout(timer);
+  }, [revealed, isLastCity, submitting, results, submitGame]);
 
   // ---------- Render states ----------
 
@@ -308,17 +314,18 @@ export default function GameClient() {
                 {currentResult.points} pts
               </span>
             </p>
-            <button
-              onClick={handleNext}
-              disabled={submitting}
-              className="rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              {submitting
-                ? "Saving…"
-                : index < cities.length - 1
-                  ? "Next"
-                  : "See results"}
-            </button>
+            {isLastCity ? (
+              <span className="text-sm font-medium text-slate-500">
+                Tallying your results…
+              </span>
+            ) : (
+              <button
+                onClick={handleNext}
+                className="rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700"
+              >
+                Next
+              </button>
+            )}
           </div>
         ) : (
           <button

@@ -117,9 +117,12 @@ export default function GuessMap({
       className="h-full w-full"
       style={{ background: "#aadaff" }}
     >
+      {/* CARTO "Voyager (no labels)" basemap: free, keyless, and crucially has
+          NO place-name text, so players can't just zoom in to read the answer. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png"
+        subdomains="abcd"
         noWrap
       />
       <ClickHandler disabled={locked} onPick={onPick} />

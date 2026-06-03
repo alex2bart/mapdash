@@ -1,4 +1,10 @@
-import { MAX_CITY_SCORE, SCORE_DECAY_KM } from "./constants";
+import {
+  BASE_CITY_SCORE,
+  DIFFICULTY_WEIGHT,
+  POP_REF_LARGE,
+  POP_REF_SMALL,
+  SCORE_DECAY_KM,
+} from "./constants";
 
 export interface LatLng {
   lat: number;
@@ -39,9 +45,27 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 }
 
 /**
- * Per-city score from a distance in km: round(1000 * exp(-d / 750)).
- * 0 km -> 1000 points, decaying with distance. See SCORE_DECAY_KM.
+ * Difficulty multiplier for a city by population: 1.0x for the biggest cities,
+ * rising on a log scale up to (1 + DIFFICULTY_WEIGHT) for the smallest. See the
+ * scoring constants for the curve and how to tune it.
  */
-export function scoreForDistanceKm(distanceKm: number): number {
-  return Math.round(MAX_CITY_SCORE * Math.exp(-distanceKm / SCORE_DECAY_KM));
+export function difficultyMultiplier(population: number): number {
+  const pop = Math.min(POP_REF_LARGE, Math.max(POP_REF_SMALL, population));
+  const t =
+    (Math.log10(POP_REF_LARGE) - Math.log10(pop)) /
+    (Math.log10(POP_REF_LARGE) - Math.log10(POP_REF_SMALL));
+  return 1 + DIFFICULTY_WEIGHT * t;
+}
+
+/**
+ * Per-city score: base distance score scaled by the city's difficulty.
+ *   round(1000 * exp(-distance / 750) * difficultyMultiplier(population))
+ * A perfect guess is worth 1000 for a huge city, up to ~1400 for a 300k city.
+ */
+export function scoreForCity(distanceKm: number, population: number): number {
+  return Math.round(
+    BASE_CITY_SCORE *
+      Math.exp(-distanceKm / SCORE_DECAY_KM) *
+      difficultyMultiplier(population),
+  );
 }

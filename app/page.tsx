@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import AuthForms from "@/components/AuthForms";
-import { GAME_SIZE, MAX_CITY_SCORE, MAX_GAME_SCORE } from "@/lib/constants";
+import { BASE_CITY_SCORE, GAME_SIZE } from "@/lib/constants";
 import { TOTAL_CITIES } from "@/lib/cities";
 
 export default async function LandingPage() {
@@ -34,8 +34,8 @@ export default async function LandingPage() {
             <span>📏</span>
             <span>
               Score is based on great-circle distance: a perfect guess is{" "}
-              <strong>{MAX_CITY_SCORE} points</strong>, up to{" "}
-              <strong>{MAX_GAME_SCORE.toLocaleString()}</strong> per game.
+              <strong>{BASE_CITY_SCORE} points</strong> — and smaller, harder
+              cities are worth a little more.
             </span>
           </li>
           <li className="flex gap-3">

@@ -30,7 +30,7 @@ create table if not exists public.users (
 create table if not exists public.scores (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references public.users(id) on delete cascade,
-  score      int not null check (score >= 0 and score <= 5000),
+  score      int not null check (score >= 0 and score <= 7500),
   city_ids   jsonb not null,                      -- the 5 city ids played
   created_at timestamptz not null default now()
 );

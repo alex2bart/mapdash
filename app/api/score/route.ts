@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getNextCities, recordGame } from "@/lib/db";
-import { haversineKm, scoreForDistanceKm, wrapLongitude } from "@/lib/scoring";
+import { haversineKm, scoreForCity, wrapLongitude } from "@/lib/scoring";
 import { GAME_SIZE, MAX_GAME_SCORE } from "@/lib/constants";
 
 interface Guess {
@@ -88,7 +88,8 @@ export async function POST(request: Request) {
       name: city.name,
       country: city.country,
       distanceKm,
-      points: scoreForDistanceKm(distanceKm),
+      points: scoreForCity(distanceKm, city.population),
+      maxPoints: scoreForCity(0, city.population), // this city's perfect score
     };
   });
 

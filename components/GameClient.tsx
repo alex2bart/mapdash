@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { haversineKm, scoreForDistanceKm, wrapLongitude } from "@/lib/scoring";
-import { MAX_GAME_SCORE } from "@/lib/constants";
+import { haversineKm, scoreForCity, wrapLongitude } from "@/lib/scoring";
 import type { LatLng } from "./GuessMap";
 
 const GuessMap = dynamic(() => import("./GuessMap"), {
@@ -22,6 +21,7 @@ interface ApiCity {
   country: string;
   lat: number;
   lng: number;
+  population: number;
 }
 
 interface ServerBreakdown {
@@ -30,6 +30,7 @@ interface ServerBreakdown {
   country: string;
   distanceKm: number;
   points: number;
+  maxPoints: number;
 }
 
 type Phase = "loading" | "playing" | "results" | "finished" | "error";
@@ -98,7 +99,7 @@ export default function GameClient() {
       { lat: current.lat, lng: current.lng },
       currentGuess,
     );
-    return { distanceKm, points: scoreForDistanceKm(distanceKm) };
+    return { distanceKm, points: scoreForCity(distanceKm, current.population) };
   }, [revealed, current, currentGuess]);
 
   // Running total across already-revealed cities (indices < index are done;
@@ -110,8 +111,9 @@ export default function GameClient() {
       const c = cities[i];
       if (!g || !c) continue;
       if (i < index || (i === index && revealed)) {
-        total += scoreForDistanceKm(
+        total += scoreForCity(
           haversineKm({ lat: c.lat, lng: c.lng }, g),
+          c.population,
         );
       }
     }
@@ -210,13 +212,15 @@ export default function GameClient() {
   }
 
   if (phase === "results" && results) {
+    // This game's max depends on the difficulty of its 5 cities.
+    const gameMax = results.breakdown.reduce((sum, b) => sum + b.maxPoints, 0);
     return (
       <CenterCard wide>
         <h2 className="mb-1 text-center text-3xl font-bold">
           {results.score.toLocaleString()}
           <span className="text-lg font-normal text-slate-500">
             {" "}
-            / {MAX_GAME_SCORE.toLocaleString()}
+            / {gameMax.toLocaleString()}
           </span>
         </h2>
         <p className="mb-5 text-center text-slate-600">Final score</p>

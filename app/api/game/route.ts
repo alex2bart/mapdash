@@ -20,6 +20,7 @@ export async function GET() {
       country: c.country,
       lat: c.lat,
       lng: c.lng,
+      population: c.population, // used client-side for the difficulty multiplier
     })),
     finished: cities.length === 0,
     totalCities: TOTAL_CITIES,

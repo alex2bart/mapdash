@@ -10,6 +10,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
+import CountryBorders from "./CountryBorders";
 
 export interface LatLng {
   lat: number;
@@ -126,6 +127,7 @@ export default function GuessMap({
         maxZoom={18}
         noWrap
       />
+      <CountryBorders />
       <ClickHandler disabled={locked} onPick={onPick} />
       <ViewController guess={guess} answer={answer} />
       {guess && <Marker position={[guess.lat, guess.lng]} icon={GUESS_ICON} />}

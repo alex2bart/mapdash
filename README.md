@@ -230,8 +230,10 @@ scripts/generate-cities.mjs   Regenerates data/cities.json from GeoNames
 
 ## Tech / attribution
 - Map tiles: Esri "World Imagery" satellite basemap (Imagery © Esri, Maxar,
-  Earthstar Geographics) — free, no key. Pure imagery with no labels, roads, or
-  borders, so players recognize geography instead of reading names.
+  Earthstar Geographics) — free, no key. Pure imagery with no labels or roads.
+- Country borders overlay: Natural Earth (public domain) 1:50m admin-0
+  countries, stripped to borders only and served from `public/country-borders.json`.
+  Regenerate with `scripts/generate-borders.mjs` (see the script header).
 - City data: GeoNames (CC BY 4.0).
 - Built with Next.js, react-leaflet/Leaflet, Tailwind CSS, Supabase, and jose.
 

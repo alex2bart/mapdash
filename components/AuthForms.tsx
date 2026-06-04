@@ -12,6 +12,12 @@ export default function AuthForms() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showEgg, setShowEgg] = useState(false);
+
+  function goToGame() {
+    router.push("/play");
+    router.refresh();
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,13 +34,35 @@ export default function AuthForms() {
         setError(data.error || "Something went wrong.");
         return;
       }
-      router.push("/play");
-      router.refresh();
+      // Easter egg: any casing of "bk" gets a full-screen welcome.
+      const name = (data.username ?? username).trim().toLowerCase();
+      if (name === "bk") {
+        setShowEgg(true);
+        return;
+      }
+      goToGame();
     } catch {
       setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (showEgg) {
+    return (
+      <button
+        type="button"
+        onClick={goToGame}
+        className="fixed inset-0 z-[2000] flex flex-col items-center justify-center bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 px-6 text-center"
+      >
+        <span className="text-5xl font-black uppercase tracking-tight text-white drop-shadow-lg sm:text-7xl">
+          gay ass boi
+        </span>
+        <span className="mt-8 text-sm font-medium text-white/80">
+          (tap anywhere to continue)
+        </span>
+      </button>
+    );
   }
 
   return (

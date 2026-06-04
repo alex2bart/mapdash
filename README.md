@@ -229,8 +229,9 @@ scripts/generate-cities.mjs   Regenerates data/cities.json from GeoNames
 ```
 
 ## Tech / attribution
-- Map tiles: CARTO "Voyager (no labels)" basemap, © OpenStreetMap contributors
-  (ODbL) © CARTO — free, no key. Label-free so players can't read city names.
+- Map tiles: Esri "World Imagery" satellite basemap (Imagery © Esri, Maxar,
+  Earthstar Geographics) — free, no key. Pure imagery with no labels, roads, or
+  borders, so players recognize geography instead of reading names.
 - City data: GeoNames (CC BY 4.0).
 - Built with Next.js, react-leaflet/Leaflet, Tailwind CSS, Supabase, and jose.
 

@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { haversineKm, scoreForCity, wrapLongitude } from "@/lib/scoring";
+import {
+  describeDistance,
+  difficultyMultiplier,
+  haversineKm,
+  scoreForCity,
+  wrapLongitude,
+} from "@/lib/scoring";
 import type { LatLng } from "./GuessMap";
 
 const GuessMap = dynamic(() => import("./GuessMap"), {
@@ -37,6 +43,11 @@ type Phase = "loading" | "playing" | "results" | "finished" | "error";
 
 function fmtKm(km: number): string {
   return km >= 100 ? `${Math.round(km).toLocaleString()} km` : `${km.toFixed(1)} km`;
+}
+
+function fmtMiles(km: number): string {
+  const mi = km * 0.621371;
+  return mi >= 100 ? `${Math.round(mi).toLocaleString()} mi` : `${mi.toFixed(1)} mi`;
 }
 
 export default function GameClient() {
@@ -99,7 +110,13 @@ export default function GameClient() {
       { lat: current.lat, lng: current.lng },
       currentGuess,
     );
-    return { distanceKm, points: scoreForCity(distanceKm, current.population) };
+    return {
+      distanceKm,
+      points: scoreForCity(distanceKm, current.population),
+      maxPoints: scoreForCity(0, current.population),
+      multiplier: difficultyMultiplier(current.population),
+      flavor: describeDistance(distanceKm),
+    };
   }, [revealed, current, currentGuess]);
 
   // Running total across already-revealed cities (indices < index are done;
@@ -307,21 +324,34 @@ export default function GameClient() {
       <div className="z-10 border-t border-slate-200 bg-white px-4 py-3">
         {revealed && currentResult ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm sm:text-base">
-              <span className="font-semibold">{fmtKm(currentResult.distanceKm)}</span>{" "}
-              away ·{" "}
-              <span className="font-semibold text-blue-600">
-                {currentResult.points} pts
-              </span>
-            </p>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg">
+                <span className="font-bold text-blue-600">
+                  {currentResult.points.toLocaleString()} pts
+                </span>
+                <span className="text-slate-400">
+                  {" "}
+                  / {currentResult.maxPoints.toLocaleString()}
+                </span>
+              </p>
+              <p className="text-sm text-slate-700">
+                {fmtKm(currentResult.distanceKm)} ({fmtMiles(currentResult.distanceKm)})
+                — {currentResult.flavor}
+              </p>
+              {currentResult.multiplier > 1.005 && (
+                <p className="text-xs text-slate-400">
+                  Harder city · ×{currentResult.multiplier.toFixed(2)} points
+                </p>
+              )}
+            </div>
             {isLastCity ? (
-              <span className="text-sm font-medium text-slate-500">
+              <span className="shrink-0 text-sm font-medium text-slate-500">
                 Tallying your results…
               </span>
             ) : (
               <button
                 onClick={handleNext}
-                className="rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700"
+                className="shrink-0 rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700"
               >
                 Next
               </button>

@@ -115,14 +115,15 @@ export default function GuessMap({
       maxBoundsViscosity={1}
       minZoom={1}
       className="h-full w-full"
-      style={{ background: "#aadaff" }}
+      style={{ background: "#0b1b2b" }}
     >
-      {/* CARTO "Voyager (no labels)" basemap: free, keyless, and crucially has
-          NO place-name text, so players can't just zoom in to read the answer. */}
+      {/* Esri "World Imagery": free, keyless satellite/aerial imagery with NO
+          labels, roads, or borders — just the real Earth, so players can't read
+          any place names and have to recognize geography. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png"
-        subdomains="abcd"
+        attribution='Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics'
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        maxZoom={18}
         noWrap
       />
       <ClickHandler disabled={locked} onPick={onPick} />

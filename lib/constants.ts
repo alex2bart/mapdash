@@ -22,10 +22,10 @@ export const DISPERSION_MIN_KM = 1500;
  *
  * Base per-city score = round(BASE_CITY_SCORE * exp(-distanceKm / SCORE_DECAY_KM)).
  * A guess 0 km away scores the base max; the score halves roughly every
- * SCORE_DECAY_KM * ln(2) ≈ 520 km. Increase this to be more forgiving of
+ * SCORE_DECAY_KM * ln(2) ≈ 1400 km. Increase this to be more forgiving of
  * distant guesses; decrease it to make precision matter more.
  */
-export const SCORE_DECAY_KM = 750;
+export const SCORE_DECAY_KM = 2000;
 
 /** Points for a perfect (0 km) guess BEFORE the difficulty multiplier. */
 export const BASE_CITY_SCORE = 1000;

@@ -21,8 +21,8 @@ type SortDir = "asc" | "desc";
 const COLUMNS: { key: SortKey; label: string; short: string }[] = [
   { key: "games_played", label: "Games", short: "Games" },
   { key: "total_score", label: "Total score", short: "Total" },
-  { key: "best_single_score", label: "Best game", short: "Best" },
   { key: "accuracy", label: "Accuracy", short: "Acc" },
+  { key: "best_single_score", label: "Best game", short: "Best" },
 ];
 
 function isRanked(r: Row): boolean {
@@ -124,9 +124,6 @@ export default function LeaderboardClient({
                   {r.total_score.toLocaleString()}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
-                  {r.best_single_score.toLocaleString()}
-                </td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
                   {ranked ? (
                     `${r.accuracy}%`
                   ) : (
@@ -134,6 +131,9 @@ export default function LeaderboardClient({
                       needs {ACCURACY_RANK_MIN_GAMES} games
                     </span>
                   )}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                  {r.best_single_score.toLocaleString()}
                 </td>
               </tr>
             );

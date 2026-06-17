@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/f7bd2e68-d596-49c9-a9a2-dcbc4c3ea0fe
+
 # 🗺️ MapDash
 
 A fast, mobile-friendly geography guessing game — a clone of [maptap.gg](https://maptap.gg).
